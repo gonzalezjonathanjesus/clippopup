@@ -1,0 +1,47 @@
+# ClipPopup
+
+Dispositivo de Max for Live para Ableton Live que abre una ventanita flotante al lado del mouse para ajustar el clip seleccionado, sin ir a la vista de detalle.
+
+## Qué controla
+
+- **Gain** del clip (con el valor en dB)
+- **Transpose** (−48 a +48 semitonos, 0 en el centro)
+- **Detune** (−50 a +49 cents, 0 en el centro)
+- **Warp** on/off y modo de warp (Beats, Tones, Texture, Re-Pitch, Complex, Complex Pro)
+
+La ventana es translúcida, no tiene barra de título y muestra el nombre del clip en una sola línea (los nombres largos se cortan con "…").
+
+## Instalación
+
+1. Descargá [`device/ClipPopup.amxd`](device/ClipPopup.amxd).
+2. Arrastralo a cualquier pista de Live (el master va bien: siempre trabaja sobre el clip que tengas seleccionado, esté en la pista que esté).
+3. Mapeá una tecla: apretá **Cmd+K** (Mac) o **Ctrl+K** (Windows), hacé clic en el botón **Mostrar** del dispositivo, apretá la tecla que quieras y salí del modo mapeo.
+
+## Uso
+
+- Hacé clic en un clip de audio y apretá tu tecla: la ventana aparece al lado del mouse.
+- Volvé a apretar la tecla, apretá **Esc** o hacé clic en la **✕** amarilla para cerrarla.
+
+## Estructura
+
+```
+device/ClipPopup.amxd    Dispositivo listo para arrastrar a Live
+device/ClipPopup.maxpat  El mismo patch como .maxpat (si el .amxd no carga)
+src/build.py             Script que genera los dos archivos
+```
+
+El patch se genera por código: para cambiar algo, editá `src/build.py` y corré
+
+```
+python3 src/build.py
+```
+
+Los archivos nuevos se escriben en `device/`.
+
+### Si el .amxd no carga
+
+Creá un **Max Audio Effect** vacío en Live y abrilo en el editor de Max. Después abrí `ClipPopup.maxpat` en Max, seleccioná todo, copiá, pegá en el dispositivo vacío y guardá.
+
+## Requisitos
+
+Ableton Live con Max for Live (Live Suite, o Standard con el add-on de Max for Live).

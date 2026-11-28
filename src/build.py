@@ -1,0 +1,202 @@
+import json, struct
+import os
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","device")
+
+class P:
+    def __init__(s): s.boxes=[]; s.lines=[]; s.n=0
+    def add(s, maxclass, rect, text=None, ni=1, no=1, ot=None, pres=None, **kw):
+        s.n+=1; i=f"obj-{s.n}"
+        b={"id":i,"maxclass":maxclass,"numinlets":ni,"numoutlets":no,
+           "outlettype":ot if ot is not None else [""]*no,"patching_rect":rect}
+        if text is not None: b["text"]=text
+        if pres: b["presentation"]=1; b["presentation_rect"]=pres
+        b.update(kw); s.boxes.append({"box":b}); return i
+    def obj(s, text, rect, ni=1, no=1, ot=None, **kw): return s.add("newobj", rect, text, ni, no, ot, **kw)
+    def msg(s, text, rect): return s.add("message", rect, text, 2, 1, [""])
+    def com(s, text, rect, pres=None, **kw): return s.add("comment", rect, text, 1, 0, [], pres, **kw)
+    def c(s, a, ao, b, bi): s.lines.append({"patchline":{"source":[a,ao],"destination":[b,bi]}})
+    def patcher(s, rect, pres=True, **kw):
+        d={"fileversion":1,"appversion":{"major":8,"minor":6,"revision":0,"architecture":"x64","modernui":1},
+           "classnamespace":"box","rect":rect,"openinpresentation":1 if pres else 0,
+           "default_fontsize":12.0,"default_fontname":"Arial","gridsize":[15.0,15.0],
+           "boxes":s.boxes,"lines":s.lines}
+        d.update(kw); return d
+
+# ---------------- popup subpatcher ----------------
+q=P()
+inl=q.add("inlet",[20,10,30,30],None,0,1,[""])
+rwin=q.obj("r ---popwin",[400,10,80,22],0,1)
+tp=q.obj("thispatcher",[400,80,80,22],1,2,["",""])
+q.c(rwin,0,tp,0)
+key=q.obj("key",[520,10,60,22],0,4,["int","int","int","int"])
+kx=q.obj("expr ($i1==27)||($i1>=65&&$i1<=90)||($i1>=97&&$i1<=122)",[520,30,330,22],1,1)
+sel=q.obj("sel 1",[520,55,50,22],2,2,["bang",""])
+wc=q.msg("wclose",[520,70,50,22])
+q.c(key,0,kx,0); q.c(kx,0,sel,0); q.c(sel,0,wc,0); q.c(wc,0,tp,0)
+z0=q.msg("0",[580,70,30,22]); sst=q.obj("s ---state",[580,100,70,22],1,0,[])
+q.c(sel,0,z0,0); q.c(z0,0,sst,0)
+rfb=q.msg("bang",[640,70,40,22]); srf=q.obj("s ---refocus",[640,100,80,22],1,0,[])
+q.c(sel,0,rfb,0); q.c(rfb,0,srf,0)
+
+dev=q.obj("live.thisdevice",[20,35,100,22],1,3,["bang","int","int"])
+tinit=q.obj("t b b",[20,60,40,22],1,2,["bang","bang"])
+q.c(dev,0,tinit,0)
+pmsg=q.msg("path live_set view",[20,85,120,22])
+lpv=q.obj("live.path",[20,110,100,22],1,3,["","",""])
+dprop=q.msg("property detail_clip",[150,85,130,22])
+lp=q.obj("live.observer",[20,140,100,22],2,2)
+q.c(tinit,1,dprop,0); q.c(dprop,0,lp,0)
+q.c(tinit,0,pmsg,0); q.c(pmsg,0,lpv,0); q.c(lpv,0,lp,1)
+rref=q.obj("r ---refresh",[150,110,80,22],0,1); q.c(rref,0,lp,0)
+dbg=q.obj("print ClipPopup",[300,10,100,22],1,0,[])
+q.c(lp,0,dbg,0)
+lo=q.obj("live.object",[20,520,90,22],2,1)
+q.c(lp,0,lo,1)
+# no-clip label
+rid=q.obj("route id",[230,120,60,22],1,2)
+s0=q.obj("sel 0",[230,150,45,22],2,2,["bang",""])
+none=q.msg("set (sin clip seleccionado)",[230,180,170,22])
+q.c(lp,0,rid,0); q.c(rid,0,s0,0); q.c(s0,0,none,0)
+idl=q.com("id -",[700,150,80,20],[200,270,55,18],fontsize=10.0)
+pid=q.obj("prepend set id",[300,150,90,22]); q.c(rid,0,pid,0); q.c(pid,0,idl,0)
+q.c(lo,0,dbg,0)
+
+# UI
+q.com("CLIP",[600,150,40,20],[10,8,40,18],fontface=1)
+name=q.com("(sin clip seleccionado)",[600,180,250,20],[50,8,180,18])
+q.c(none,0,name,0)
+
+def observer(prop, x):
+    m=q.msg(f"property {prop}",[x,200,110,22])
+    o=q.obj("live.observer",[x,240,100,22],2,2)
+    q.c(dev,0,m,0); q.c(m,0,o,0); q.c(lp,0,o,1)
+    ps=q.obj("prepend set",[x,270,80,22])
+    q.c(o,0,ps,0); return o,ps
+
+# name
+o,ps=observer("name",20)
+tsy=q.obj("tosymbol",[20,300,60,22])
+rx=q.obj("regexp ^(.{24}).+$ @substitute %1…",[20,330,230,22],1,5)
+psn=q.obj("prepend set",[20,360,80,22])
+tss=q.obj("t s s",[20,315,40,22],1,2,["",""])
+q.c(o,0,tsy,0); q.c(tsy,0,tss,0); q.c(tss,1,psn,0); q.c(tss,0,rx,0); q.c(rx,0,psn,0); q.c(psn,0,name,0)
+
+# gain
+q.com("Gain",[600,220,40,20],[18,190,60,18],textjustification=1)
+gsl=q.add("slider",[900,40,24,150],None,1,1,[""],[36,34,24,150],floatoutput=1,size=1.0,min=0.0)
+gdb=q.com("-",[810,245,80,20],[8,208,80,18],textjustification=1)
+o,ps=observer("gain",140); q.c(ps,0,gsl,0)
+tfb=q.obj("t f b",[140,300,40,22],1,2,["float","bang"])
+dl=q.obj("deferlow",[180,330,60,22])
+gq=q.msg("get gain_display_string",[180,360,150,22])
+q.c(o,0,tfb,0); q.c(tfb,1,dl,0); q.c(dl,0,gq,0); q.c(gq,0,lo,0)
+rg=q.obj("route gain_display_string",[20,555,150,22],1,2)
+psg=q.obj("prepend set",[20,585,80,22])
+q.c(lo,0,rg,0); q.c(rg,0,psg,0); q.c(psg,0,gdb,0)
+pg=q.obj("prepend set gain",[600,275,110,22]); q.c(gsl,0,pg,0); q.c(pg,0,lo,0)
+
+# transpose
+q.com("Transpose",[600,310,70,20],[93,190,74,18],textjustification=1)
+tsl=q.add("slider",[940,40,24,150],None,1,1,[""],[118,34,24,150],min=0,size=97)
+tnum=q.add("number",[810,335,50,22],None,1,2,["","bang"],[105,208,50,22],minimum=-48,maximum=48)
+o,ps=observer("pitch_coarse",260); q.c(ps,0,tnum,0)
+tp48=q.obj("+ 48",[260,300,40,22],2,1,["int"]); tps=q.obj("prepend set",[260,330,80,22])
+q.c(o,0,tp48,0); q.c(tp48,0,tps,0); q.c(tps,0,tsl,0)
+pt=q.obj("prepend set pitch_coarse",[600,365,150,22]); tm48=q.obj("- 48",[600,360,40,22],2,1,["int"]); q.c(tsl,0,tm48,0); q.c(tm48,0,pt,0); q.c(tnum,0,pt,0); q.c(pt,0,lo,0)
+
+# detune
+q.com("Detune",[600,400,60,20],[180,190,60,18],textjustification=1)
+dsl=q.add("slider",[980,40,24,150],None,1,1,[""],[198,34,24,150],min=0,size=101)
+dnum=q.add("number",[810,425,50,22],None,1,2,["","bang"],[185,208,50,22],minimum=-50,maximum=49)
+o,ps=observer("pitch_fine",380); q.c(ps,0,dnum,0)
+dp50=q.obj("+ 50",[380,300,40,22],2,1,["int"]); dps=q.obj("prepend set",[380,330,80,22])
+q.c(o,0,dp50,0); q.c(dp50,0,dps,0); q.c(dps,0,dsl,0)
+pf=q.obj("prepend set pitch_fine",[600,455,140,22]); dm50=q.obj("- 50",[600,450,40,22],2,1,["int"]); q.c(dsl,0,dm50,0); q.c(dm50,0,pf,0); q.c(dnum,0,pf,0); q.c(pf,0,lo,0)
+
+# warp
+q.com("Warp",[600,490,50,20],[10,242,40,18])
+wt=q.add("toggle",[600,515,22,22],None,1,1,["int"],[50,240,22,22])
+wm=q.add("umenu",[640,515,120,22],None,1,3,["int","",""],[80,240,150,22],
+         items=["Beats",",","Tones",",","Texture",",","Re-Pitch",",","Complex",",","REX",",","Complex Pro"])
+o,ps=observer("warping",500); q.c(ps,0,wt,0)
+o,ps=observer("warp_mode",620); q.c(ps,0,wm,0)
+pw=q.obj("prepend set warping",[600,545,120,22]); q.c(wt,0,pw,0); q.c(pw,0,lo,0)
+pm=q.obj("prepend set warp_mode",[740,545,140,22]); q.c(wm,0,pm,0); q.c(pm,0,lo,0)
+
+xb=q.add("toggle",[700,10,22,22],None,1,1,["int"],[234,6,22,22],bgcolor=[1.0,0.82,0.18,1.0],checkedcolor=[0.1,0.1,0.11,1.0],uncheckedcolor=[0.1,0.1,0.11,1.0],parameter_enable=0)
+xt=q.obj("t b",[700,40,30,22],1,1,["bang"]); q.c(xb,0,xt,0); q.c(xt,0,wc,0); q.c(xt,0,z0,0); q.c(xt,0,rfb,0)
+q.com("Tu tecla (o Esc) la cierra",[600,580,300,20],[10,270,190,18],fontsize=10.0)
+for bx in q.boxes:
+    if bx["box"]["maxclass"]=="slider": bx["box"]["knobcolor"]=[1.0,0.82,0.18,1.0]
+    if bx["box"]["maxclass"]=="toggle" and bx["box"]["id"]!=xb: bx["box"]["checkedcolor"]=[1.0,0.82,0.18,1.0]
+    if bx["box"]["maxclass"]=="comment": bx["box"]["textcolor"]=[0.92,0.92,0.92,1.0]
+popup=q.patcher([100,100,260,292],toolbarvisible=0,enablehscroll=0,enablevscroll=0,locked_bgcolor=[0.1,0.1,0.11,0.82],bgcolor=[0.1,0.1,0.11,0.82],editing_bgcolor=[0.1,0.1,0.11,0.82])
+
+# ---------------- main device ----------------
+m=P()
+pin=m.obj("plugin~",[20,400,60,22],2,2,["signal","signal"])
+pout=m.obj("plugout~",[20,440,60,22],2,2,["signal","signal"])
+m.c(pin,0,pout,0); m.c(pin,1,pout,1)
+
+btn=m.add("live.toggle",[20,20,30,30],None,1,1,[""],[10,10,40,40],varname="Mostrar",
+    parameter_enable=1,
+    saved_attribute_attributes={"valueof":{"parameter_longname":"Mostrar","parameter_shortname":"Mostrar",
+        "parameter_type":2,"parameter_enum":["off","on"],"parameter_mmax":1}})
+m.com("Mostrar ventana",[60,20,110,20],[55,12,110,18])
+m.com("Mapeá una tecla: Cmd/Ctrl+K",[60,40,170,20],[55,30,110,30],fontsize=9.0,linecount=2)
+rt=m.obj("route bang 1",[20,55,80,22],1,3)
+t4=m.obj("t b b b b",[20,170,80,22],1,4,["bang"]*4)
+tb=m.obj("t b",[20,70,30,22],1,1,["bang"]); 
+st=m.obj("i",[20,100,30,22],2,1,["int"]); rst=m.obj("r ---state",[60,70,70,22],0,1)
+sl=m.obj("sel 0 1",[20,130,60,22],3,3,["bang","bang",""])
+m.c(btn,0,tb,0); m.c(tb,0,st,0); m.c(rst,0,st,1); m.c(st,0,sl,0)
+m.c(sl,0,t4,0)
+on=m.msg("1",[140,100,30,22]); m.c(sl,0,on,0); sst=m.obj("s ---state",[140,130,70,22],1,0,[]); m.c(on,0,sst,0)
+cl=m.msg("wclose",[440,100,50,22]); off=m.msg("0",[500,100,30,22])
+m.c(sl,1,cl,0); m.c(sl,1,off,0); m.c(off,0,sst,0)
+ms=m.obj("mousestate",[200,140,80,22],1,5,["int","int","int","int","int"])
+m.c(t4,3,ms,0); m.c(t4,1,ms,0)
+tx=m.obj("t i i",[200,180,40,22],1,2,["int","int"])
+ty=m.obj("t i i",[280,180,40,22],1,2,["int","int"])
+m.c(ms,1,tx,0); m.c(ms,2,ty,0)
+ax0=m.obj("+ 20",[200,215,40,22],2,1,["int"]); ax1=m.obj("+ 280",[245,215,45,22],2,1,["int"])
+ay0=m.obj("+ 20",[295,215,40,22],2,1,["int"]); ay1=m.obj("+ 312",[340,215,45,22],2,1,["int"])
+pk=m.obj("pack 0 0 0 0",[200,250,150,22],4,1)
+m.c(tx,0,ax0,0); m.c(tx,1,ax1,0); m.c(ty,0,ay1,0); m.c(ty,1,ay0,0)
+m.c(ax0,0,pk,0); m.c(ay0,0,pk,1); m.c(ax1,0,pk,2); m.c(ay1,0,pk,3)
+wmsg=m.msg("window size $1 $2 $3 $4, window flags float, window flags nogrow, window flags nozoom, window flags notitle, window exec",[200,285,330,36])
+m.c(pk,0,wmsg,0)
+s1=m.obj("s ---popwin",[200,330,80,22],1,0,[])
+m.c(wmsg,0,s1,0); m.c(cl,0,s1,0)
+op=m.msg("open",[110,140,40,22]); pc=m.obj("pcontrol",[110,175,60,22],1,1)
+m.c(t4,2,op,0); m.c(op,0,pc,0)
+pp=m.obj("p popup",[110,210,60,22],1,0,[],patcher=popup)
+m.c(pc,0,pp,0)
+fr=m.msg("front",[20,140,40,22]); m.c(t4,0,fr,0); m.c(fr,0,s1,0)
+rb=m.msg("bang",[60,170,40,22]); sref=m.obj("s ---refresh",[60,200,80,22],1,0,[])
+m.c(t4,0,rb,0); m.c(rb,0,sref,0)
+
+rrf=m.obj("r ---refocus",[600,20,80,22],0,1)
+dl1=m.obj("del 80",[600,50,50,22],2,1,["bang"])
+gq=m.msg("get focused_document_view",[600,80,170,22])
+ltd=m.obj("live.thisdevice",[800,20,100,22],1,3,["bang","int","int"])
+pv=m.msg("path live_app view",[800,50,120,22]); lpa=m.obj("live.path",[800,80,80,22],1,3,["","",""])
+lob=m.obj("live.object",[600,120,80,22],2,1)
+rfv=m.obj("route focused_document_view",[600,150,170,22],1,2)
+pcf=m.obj("prepend call focus_view",[600,180,150,22])
+dl2=m.obj("deferlow",[600,210,60,22])
+m.c(rrf,0,dl1,0); m.c(dl1,0,gq,0); m.c(gq,0,lob,0)
+m.c(ltd,0,pv,0); m.c(pv,0,lpa,0); m.c(lpa,0,lob,1)
+m.c(lob,0,rfv,0); m.c(rfv,0,pcf,0); m.c(pcf,0,dl2,0); m.c(dl2,0,lob,0)
+pr=m.obj("print ClipPopup-focus",[780,150,130,22],1,0,[]); m.c(lob,0,pr,0)
+# refocus after opening and after closing from Live
+rfo=m.msg("bang",[60,230,40,22]); srf=m.obj("s ---refocus",[60,260,80,22],1,0,[])
+m.c(t4,0,rfo,0); m.c(sl,1,rfo,0); m.c(rfo,0,srf,0)
+main=m.patcher([50,50,600,500],devicewidth=175.0)
+doc={"patcher":main}
+js=json.dumps(doc,indent=1)
+open(OUT+"/ClipPopup.maxpat","w").write(js)
+data=js.encode()+b"\n\x00"
+hdr=b"ampf"+struct.pack("<I",4)+b"aaaa"+b"meta"+struct.pack("<I",4)+b"\x00"*4+b"ptch"+struct.pack("<I",len(data))
+open(OUT+"/ClipPopup.amxd","wb").write(hdr+data)
+print("ok",len(data))

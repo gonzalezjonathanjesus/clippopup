@@ -19,7 +19,7 @@ La ventana es translúcida, no tiene barra de título y muestra el nombre del cl
 
 ## Uso
 
-- Hacé clic en un clip de audio y apretá tu tecla: la ventana aparece al lado del mouse.
+- Hacé clic en un clip de audio y apretá tu tecla: la ventana aparece centrada sobre el mouse.
 - Volvé a apretar la tecla, apretá **Esc** o hacé clic en la **✕** amarilla para cerrarla.
 
 ## Estructura

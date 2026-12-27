@@ -101,8 +101,13 @@ o,ps=observer("warp_mode",620); q.c(ps,0,wm,0)
 pw=q.obj("prepend set warping",[600,545,120,22]); q.c(wt,0,pw,0); q.c(pw,0,lo,0)
 pm=q.obj("prepend set warp_mode",[740,545,140,22]); q.c(wm,0,pm,0); q.c(pm,0,lo,0)
 
-tdl=q.add("live.dial",[940,40,60,70],None,1,2,["","float"],[85,32,52,50],varname="cp_transpose",parameter_enable=1,
-    shownumber=0,activedialcolor=Y,activeneedlecolor=TXT,textcolor=DIM,fontname=FM,
+CLEAR=[0.0,0.0,0.0,0.0]
+# Etiquetas propias (las nativas van transparentes): asi Gain y Pitch comparten linea de base y
+# la misma distancia (~9 px) a su control, y la perilla arranca a la altura de la barra (y=51).
+for t,x in (("Gain",9),("Pitch",81)):
+    q.com(t,[600,100,60,16],[x,29,60,16],varname="lbl_"+t.lower(),fontname=FM,fontsize=9.5,textjustification=1,ignoreclick=1)
+tdl=q.add("live.dial",[940,40,60,70],None,1,2,["","float"],[85,38,52,50],varname="cp_transpose",parameter_enable=1,
+    shownumber=0,activedialcolor=Y,activeneedlecolor=TXT,textcolor=CLEAR,fontname=FM,
     saved_attribute_attributes=pv("cp_transpose","Pitch",1,parameter_mmin=-48.0,parameter_mmax=48.0,parameter_unitstyle=7))
 def numbox(long, short, rect, pres, **extra):
     return q.add("live.numbox",rect,None,1,2,["","float"],pres,varname=long,parameter_enable=1,
@@ -133,7 +138,7 @@ fm49=q.msg("set pitch_fine -49",[600,810,110,22]); q.c(upt,0,fm49,0); q.c(fm49,0
 
 # ---- columna derecha: Gain ----
 gsl=q.add("live.slider",[900,40,40,150],None,1,2,["","float"],[12,32,52,118],varname="cp_gain",
-    parameter_enable=1,showname=1,shownumber=0,textcolor=DIM,slidercolor=[0.0,0.0,0.0,0.0],trioncolor=Y,fontname=FM,
+    parameter_enable=1,showname=1,shownumber=0,textcolor=CLEAR,slidercolor=CLEAR,trioncolor=Y,fontname=FM,
     saved_attribute_attributes=pv("cp_gain","Gain",0,parameter_mmin=0.0,parameter_mmax=1.0,parameter_unitstyle=1))
 # barra de gain: amarilla desde abajo hasta el fader, oscura de ahi para arriba (igual que la perilla).
 # Se dibuja con lcd porque panel no baja de ~4 px de grosor. La linea propia del live.slider es
@@ -160,7 +165,7 @@ xb=q.add("toggle",[700,10,22,22],None,1,1,["int"],[128,5,16,16],bgcolor=[1.0,0.8
 xt=q.obj("t b",[700,40,30,22],1,1,["bang"]); q.c(xb,0,xt,0); q.c(xt,0,wc,0); q.c(xt,0,z0,0); q.c(xt,0,rfb,0)
 
 for bx in q.boxes:
-    if bx["box"]["maxclass"]=="comment": bx["box"]["textcolor"]=[0.92,0.92,0.92,1.0]
+    if bx["box"]["maxclass"]=="comment": bx["box"]["textcolor"]=DIM if bx["box"].get("varname","").startswith("lbl_") else TXT
 popup=q.patcher([100,100,W,H],toolbarvisible=0,enablehscroll=0,enablevscroll=0,locked_bgcolor=[0.1,0.1,0.11,0.82],bgcolor=[0.1,0.1,0.11,0.82],editing_bgcolor=[0.1,0.1,0.11,0.82])
 
 # ---------------- main device ----------------

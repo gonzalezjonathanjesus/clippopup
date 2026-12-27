@@ -86,12 +86,12 @@ psn=q.obj("prepend set",[20,360,80,22])
 q.c(o,0,tsy,0); q.c(tsy,0,tss,0); q.c(tss,1,psn,0); q.c(tss,0,rx,0); q.c(rx,0,psn,0); q.c(psn,0,name,0)
 
 # ---- columna izquierda: Warp + Pitch ----
-wt=q.add("live.text",[600,515,44,20],"Warp",1,2,["",""],[8,171,65,17],varname="cp_warp",parameter_enable=1,mode=1,
+wt=q.add("live.text",[600,515,44,20],"Warp",1,2,["",""],[8,172,65,15],varname="cp_warp",parameter_enable=1,mode=1,
     texton="Warp",activebgoncolor=Y,activetextoncolor=DARK,textcolor=TXT,fontname=FM,
     saved_attribute_attributes=pv("cp_warp","Warp",2,parameter_enum=["off","on"],parameter_mmax=1))
 modes=["Beats","Tones","Texture","Re-Pitch","Complex","REX","Complex Pro"]
-wm=q.add("live.menu",[660,515,110,20],None,1,3,["","","float"],[77,171,65,17],varname="cp_warpmode",parameter_enable=1,
-    textcolor=TXT,fontname=FM,fontsize=10.5,saved_attribute_attributes=pv("cp_warpmode","Warp Mode",2,parameter_enum=modes,parameter_mmax=6))
+wm=q.add("live.menu",[660,515,110,20],None,1,3,["","","float"],[77,172,65,15],varname="cp_warpmode",parameter_enable=1,
+    textcolor=TXT,fontname=FM,saved_attribute_attributes=pv("cp_warpmode","Warp Mode",2,parameter_enum=modes,parameter_mmax=6))
 o,ps=observer("warping",500); q.c(ps,0,wt,0)
 o,ps=observer("warp_mode",620); q.c(ps,0,wm,0)
 pw=q.obj("prepend set warping",[600,545,120,22]); q.c(wt,0,pw,0); q.c(pw,0,lo,0)
@@ -105,7 +105,7 @@ def numbox(long, short, rect, pres, **extra):
         activeslidercolor=Y,textcolor=TXT,fontname=FM,
         saved_attribute_attributes=pv(long,short,1,**extra))
 tnb=numbox("cp_transpose_nb","St",[940,120,44,17],[83,88,56,17],parameter_mmin=-48.0,parameter_mmax=48.0,parameter_unitstyle=7)
-dnb=numbox("cp_detune","Ct",[1000,120,44,17],[83,110,56,17],parameter_mmin=-51.0,parameter_mmax=50.0,parameter_unitstyle=9,parameter_units="%d ct")
+dnb=numbox("cp_detune","Ct",[1000,120,44,17],[83,110,56,17],parameter_mmin=-50.0,parameter_mmax=50.0,parameter_unitstyle=9,parameter_units="%d ct")
 o,ps=observer("pitch_coarse",260); q.c(ps,0,tdl,0); q.c(ps,0,tnb,0); oc=o
 pt=q.obj("prepend set pitch_coarse",[600,365,150,22]); q.c(tdl,0,pt,0); q.c(tnb,0,pt,0); q.c(pt,0,lo,0)
 # sincronizar perilla <-> caja de semitonos directamente en la interfaz
@@ -113,32 +113,21 @@ d2n=q.obj("prepend set",[760,365,80,22]); n2d=q.obj("prepend set",[850,365,80,22
 q.c(tdl,0,d2n,0); q.c(d2n,0,tnb,0); q.c(tnb,0,n2d,0); q.c(n2d,0,tdl,0)
 o,ps=observer("pitch_fine",380); q.c(ps,0,dnb,0)
 pf=q.obj("prepend set pitch_fine",[600,455,140,22]); q.c(pf,0,lo,0)
-# cents con arrastre de semitono en ambas direcciones:
-# la caja va de -51 a 50; al pasar de 49 sube un semitono (y queda en -50),
-# al pasar de -50 baja un semitono (y queda en 49).
+# cents con arrastre de semitono en ambas direcciones.
+# Bajando: Live ya lo hace solo (al recibir -50 baja un semitono y deja +49).
+# Subiendo: la caja llega a 50; ahi subimos un semitono y dejamos -49 (simetrico a Live).
 sp=q.obj("split -50 49",[600,600,80,22],3,2)
 q.c(dnb,0,sp,0); q.c(sp,0,pf,0)
 cur=q.obj("i",[760,600,30,22],2,1,["int"])
 q.c(oc,0,cur,1); q.c(tdl,0,cur,1); q.c(tnb,0,cur,1)
-dirs=q.obj("sel 50",[600,630,50,22],2,2,["bang",""])
-q.c(sp,1,dirs,0)
-# subir
-upb=q.obj("t b",[600,660,30,22],1,1,["bang"]); q.c(dirs,0,upb,0)
+upb=q.obj("t b",[600,660,30,22],1,1,["bang"]); q.c(sp,1,upb,0)
 upc=q.obj("i",[600,690,30,22],2,1,["int"]); q.c(upb,0,upc,0); q.c(cur,0,upc,1)
 upmax=q.obj("sel 48",[600,720,50,22],2,2,["bang",""]); q.c(upc,0,upmax,0)
 f49=q.msg("set pitch_fine 49",[600,750,110,22]); q.c(upmax,0,f49,0); q.c(f49,0,lo,0)
 upt=q.obj("t b i",[660,750,40,22],1,2,["bang","int"]); q.c(upmax,1,upt,0)
 upp=q.obj("+ 1",[700,780,40,22],2,1,["int"]); q.c(upt,1,upp,0)
 pcs=q.obj("prepend set pitch_coarse",[700,810,150,22]); q.c(upp,0,pcs,0); q.c(pcs,0,lo,0)
-fm50=q.msg("set pitch_fine -50",[600,810,110,22]); q.c(upt,0,fm50,0); q.c(fm50,0,lo,0)
-# bajar
-dnbng=q.obj("t b",[880,660,30,22],1,1,["bang"]); q.c(dirs,1,dnbng,0)
-dnc=q.obj("i",[880,690,30,22],2,1,["int"]); q.c(dnbng,0,dnc,0); q.c(cur,0,dnc,1)
-dnmin=q.obj("sel -48",[880,720,55,22],2,2,["bang",""]); q.c(dnc,0,dnmin,0)
-fmin=q.msg("set pitch_fine -50",[880,750,110,22]); q.c(dnmin,0,fmin,0); q.c(fmin,0,lo,0)
-dnt=q.obj("t b i",[940,750,40,22],1,2,["bang","int"]); q.c(dnmin,1,dnt,0)
-dnm=q.obj("- 1",[980,780,40,22],2,1,["int"]); q.c(dnt,1,dnm,0); q.c(dnm,0,pcs,0)
-f49b=q.msg("set pitch_fine 49",[880,810,110,22]); q.c(dnt,0,f49b,0); q.c(f49b,0,lo,0)
+fm49=q.msg("set pitch_fine -49",[600,810,110,22]); q.c(upt,0,fm49,0); q.c(fm49,0,lo,0)
 
 # ---- columna derecha: Gain ----
 gsl=q.add("live.slider",[900,40,40,150],None,1,2,["","float"],[12,32,52,118],varname="cp_gain",

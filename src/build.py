@@ -135,20 +135,16 @@ fm49=q.msg("set pitch_fine -49",[600,810,110,22]); q.c(upt,0,fm49,0); q.c(fm49,0
 gsl=q.add("live.slider",[900,40,40,150],None,1,2,["","float"],[12,32,52,118],varname="cp_gain",
     parameter_enable=1,showname=1,shownumber=0,textcolor=DIM,slidercolor=[0.0,0.0,0.0,0.0],trioncolor=Y,fontname=FM,
     saved_attribute_attributes=pv("cp_gain","Gain",0,parameter_mmin=0.0,parameter_mmax=1.0,parameter_unitstyle=1))
-# barra de gain: riel oscuro + tramo amarillo desde 0 dB hasta el fader (como en Live).
-# La linea propia del live.slider es transparente; riel medido en pantalla: x 38-40, y 52-146.
-# Valor crudo 0..1, con 0 dB en 0.4.
-q.add("panel",[960,40,2,94],None,1,0,[],[38,52,2,94],varname="gain_rail",bgcolor=[0.29,0.29,0.32,1.0],
-      border=0,rounded=0,mode=0,ignoreclick=1,background=1)
-q.add("panel",[970,40,2,94],None,1,0,[],[38,108,2,1],varname="gain_fill",bgcolor=Y,
-      border=0,rounded=0,mode=0,ignoreclick=1)
-gft=q.obj("t f f",[1040,200,40,22],1,2,["float","float"])
-gfy=q.obj("expr 146.-94.*max($f1\\,0.4)",[1040,230,180,22],1,1)
-gfh=q.obj("expr max(94.*abs($f1-0.4)\\,1.)",[1230,230,180,22],1,1)
-gfp=q.obj("pack 0. 0.",[1040,260,80,22],2,1)
-gfm=q.msg("script sendbox gain_fill presentation_rect 38. $1 2. $2",[1040,290,320,22])
-q.c(gsl,0,gft,0); q.c(gft,1,gfh,0); q.c(gft,0,gfy,0)
-q.c(gfh,0,gfp,1); q.c(gfy,0,gfp,0); q.c(gfp,0,gfm,0); q.c(gfm,0,tp,0)
+# barra de gain: amarilla desde abajo hasta el fader, oscura de ahi para arriba (igual que la perilla).
+# Se dibuja con lcd porque panel no baja de ~4 px de grosor. La linea propia del live.slider es
+# transparente; medidas y colores tomados de la version original: 2 px de ancho, y 51-146,
+# amarillo 255 209 46, fondo de la perilla 9 4 18.
+glc=q.add("lcd",[960,40,10,98],None,1,4,["list","list","int",""],[34,50,10,98],varname="gain_bar",
+      bgtransparent=1,border=0,local=0,ignoreclick=1)
+glb=q.obj("loadbang",[1040,170,60,22],1,1,["bang"]); glz=q.msg("0.",[1110,170,30,22]); q.c(glb,0,glz,0)
+gft=q.obj("expr int(96.5-95.*min(max($f1\\,0.)\\,1.))",[1040,200,260,22],1,1)
+gfm=q.msg("paintrect 4 1 6 $1 9 4 18, paintrect 4 $1 6 96 255 209 46",[1040,230,340,22])
+q.c(glz,0,gft,0); q.c(gsl,0,gft,0); q.c(gft,0,gfm,0); q.c(gfm,0,glc,0)
 gdb=q.com("-",[810,245,80,20],[2,146,72,16],textjustification=1,fontname=FB,fontsize=10.0)
 o,ps=observer("gain",140); q.c(ps,0,gsl,0); q.c(o,0,gft,0)
 tfb=q.obj("t f b",[140,300,40,22],1,2,["float","bang"])

@@ -63,7 +63,11 @@ q.c(lo,0,dbg,0)
 Y=[1.0,0.82,0.18,1.0]; TXT=[0.92,0.92,0.92,1.0]; DIM=[0.62,0.62,0.64,1.0]; DARK=[0.1,0.1,0.11,1.0]
 FB="Ableton Sans Bold"; FM="Ableton Sans Medium"
 W,H=150,196
-name=q.com("(sin clip seleccionado)",[600,180,250,20],[8,5,120,16],fontname=FB,fontsize=10.5)
+# Barra para arrastrar: panel transparente con drag_window (nativo de Max).
+# El nombre ignora los clics para que lleguen al panel; la X queda afuera del panel.
+q.add("panel",[600,140,126,28],None,1,0,[],[0,0,126,28],varname="drag_bar",drag_window=1,
+      bgcolor=[0.0,0.0,0.0,0.0],border=0,mode=0)
+name=q.com("(sin clip seleccionado)",[600,180,250,20],[8,5,118,16],fontname=FB,fontsize=10.5,ignoreclick=1)
 q.c(none,0,name,0)
 
 def observer(prop, x):
@@ -209,49 +213,6 @@ pr=m.obj("print ClipPopup-focus",[780,150,130,22],1,0,[]); m.c(lob,0,pr,0)
 # refocus after opening and after closing from Live
 rfo=m.msg("bang",[60,230,40,22]); srf=m.obj("s ---refocus",[60,260,80,22],1,0,[])
 m.c(t4,0,rfo,0); m.c(sl,1,rfo,0); m.c(rfo,0,srf,0)
-# ---- arrastrar la ventana desde la barra del nombre ----
-# mousestate en modo poll (solo mientras la ventana esta abierta) reporta boton, x, y, dx, dy.
-# Si se aprieta el boton dentro de la barra superior (sin la X), la ventana sigue al mouse.
-rst2=m.obj("r ---state",[1000,300,70,22],0,1)
-psel=m.obj("sel 0 1",[1000,330,60,22],3,3,["bang","bang",""])
-npoll=m.msg("nopoll",[1000,360,50,22]); poll=m.msg("poll",[1060,360,40,22])
-m.c(rst2,0,psel,0); m.c(psel,0,npoll,0); m.c(psel,1,poll,0)
-mp=m.obj("mousestate",[1000,400,80,22],1,5,["int","int","int","int","int"])
-m.c(npoll,0,mp,0); m.c(poll,0,mp,0)
-# lista: b prevb x y L T dx dy
-big=m.obj("pack 0 0 0 0 0 0 0 0",[1000,470,200,22],8,1)
-bt=m.obj("t i i",[1000,440,40,22],1,2,["int","int"])
-m.c(mp,4,big,7); m.c(mp,3,big,6); m.c(mp,2,big,3); m.c(mp,1,big,2)
-m.c(mp,0,bt,0); m.c(bt,1,big,0); m.c(bt,0,big,1)
-# posicion actual de la ventana (al abrirla)
-upk=m.obj("unpack 0 0 0 0",[400,250,100,22],1,4,["int","int","int","int"])
-m.c(pk,0,upk,0); m.c(upk,0,big,4); m.c(upk,1,big,5)
-tl=m.obj("t l l l",[1000,500,60,22],1,3,["","",""])
-m.c(big,0,tl,0)
-# 1) soltar -> deja de arrastrar
-eend=m.obj("expr ($i1==0)+($i8*0)",[1200,530,80,22],1,1); send=m.obj("sel 1",[1200,560,40,22],2,2,["bang",""])
-z=m.msg("0",[1200,590,30,22])
-gt=m.obj("gate",[1000,640,40,22],2,1)
-m.c(tl,2,eend,0); m.c(eend,0,send,0); m.c(send,0,z,0); m.c(z,0,gt,0)
-# 2) mientras arrastra -> mover
-m.c(tl,1,gt,1)
-mv=m.obj("t l l l l",[1000,670,80,22],1,4,["","","",""])
-m.c(gt,0,mv,0)
-nl=m.obj("expr $i5+$i7+($i8*0)",[1000,700,80,22],1,1); nt=m.obj("expr $i6+$i8",[1090,700,80,22],1,1)
-nr=m.obj("expr $i5+$i7+"+str(W)+"+($i8*0)",[1180,700,100,22],1,1); nb=m.obj("expr $i6+$i8+"+str(H)+"",[1290,700,100,22],1,1)
-pk2=m.obj("pack 0 0 0 0",[1000,740,150,22],4,1)
-m.c(mv,3,nb,0); m.c(mv,2,nr,0); m.c(mv,1,nt,0); m.c(mv,0,nl,0)
-m.c(nb,0,pk2,3); m.c(nr,0,pk2,2); m.c(nt,0,pk2,1); m.c(nl,0,pk2,0)
-m.c(nt,0,big,5); m.c(nl,0,big,4)
-wm2=m.msg("window size $1 $2 $3 $4, window exec",[1000,770,220,22])
-m.c(pk2,0,wm2,0); m.c(wm2,0,s1,0)
-# 3) apretar dentro de la barra superior -> empieza a arrastrar
-est=m.obj("expr $i1==1&&$i2==0&&$i3>=$i5&&$i3<=$i5+"+str(W-26)+"&&$i4>=$i6&&$i4<=$i6+24+($i8*0)",[1100,530,330,22],1,1)
-ssel=m.obj("sel 1",[1100,560,40,22],2,2,["bang",""]); one=m.msg("1",[1100,590,30,22])
-m.c(tl,0,est,0); m.c(est,0,ssel,0); m.c(ssel,0,one,0); m.c(one,0,gt,0)
-dp=m.obj("print ClipPopup-drag",[1150,590,120,22],1,0,[]); m.c(ssel,0,dp,0)
-# al cerrar, cortar cualquier arrastre
-m.c(npoll,0,z,0)
 main=m.patcher([50,50,600,500],devicewidth=175.0)
 doc={"patcher":main}
 js=json.dumps(doc,indent=1)

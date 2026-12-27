@@ -87,11 +87,11 @@ psn=q.obj("prepend set",[20,360,80,22])
 q.c(o,0,tsy,0); q.c(tsy,0,tss,0); q.c(tss,1,psn,0); q.c(tss,0,rx,0); q.c(rx,0,psn,0); q.c(psn,0,name,0)
 
 # ---- columna izquierda: Warp + Pitch ----
-wt=q.add("live.text",[600,515,44,20],"Warp",1,2,["",""],[8,171,44,17],varname="cp_warp",parameter_enable=1,mode=1,
+wt=q.add("live.text",[600,515,44,20],"Warp",1,2,["",""],[8,171,65,17],varname="cp_warp",parameter_enable=1,mode=1,
     texton="Warp",activebgoncolor=Y,activetextoncolor=DARK,textcolor=TXT,fontname=FM,
     saved_attribute_attributes=pv("cp_warp","Warp",2,parameter_enum=["off","on"],parameter_mmax=1))
 modes=["Beats","Tones","Texture","Re-Pitch","Complex","REX","Complex Pro"]
-wm=q.add("live.menu",[660,515,110,20],None,1,3,["","","float"],[56,171,86,17],varname="cp_warpmode",parameter_enable=1,
+wm=q.add("live.menu",[660,515,110,20],None,1,3,["","","float"],[77,171,65,17],varname="cp_warpmode",parameter_enable=1,
     textcolor=TXT,fontname=FM,saved_attribute_attributes=pv("cp_warpmode","Warp Mode",2,parameter_enum=modes,parameter_mmax=6))
 o,ps=observer("warping",500); q.c(ps,0,wt,0)
 o,ps=observer("warp_mode",620); q.c(ps,0,wm,0)
@@ -109,6 +109,9 @@ tnb=numbox("cp_transpose_nb","St",[940,120,44,17],[83,88,56,17],parameter_mmin=-
 dnb=numbox("cp_detune","Ct",[1000,120,44,17],[83,110,56,17],parameter_mmin=-50.0,parameter_mmax=49.0,parameter_unitstyle=9,parameter_units="%d ct")
 o,ps=observer("pitch_coarse",260); q.c(ps,0,tdl,0); q.c(ps,0,tnb,0)
 pt=q.obj("prepend set pitch_coarse",[600,365,150,22]); q.c(tdl,0,pt,0); q.c(tnb,0,pt,0); q.c(pt,0,lo,0)
+# sincronizar perilla <-> caja de semitonos directamente en la interfaz
+d2n=q.obj("prepend set",[760,365,80,22]); n2d=q.obj("prepend set",[850,365,80,22])
+q.c(tdl,0,d2n,0); q.c(d2n,0,tnb,0); q.c(tnb,0,n2d,0); q.c(n2d,0,tdl,0)
 o,ps=observer("pitch_fine",380); q.c(ps,0,dnb,0)
 pf=q.obj("prepend set pitch_fine",[600,455,140,22]); q.c(dnb,0,pf,0); q.c(pf,0,lo,0)
 

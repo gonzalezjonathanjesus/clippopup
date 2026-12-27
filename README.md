@@ -19,6 +19,7 @@ La ventana es compacta (Gain a la izquierda, Pitch a la derecha y Warp abajo, co
 ## Uso
 
 - Hacé clic en un clip de audio y apretá tu tecla: la ventana aparece centrada sobre el mouse.
+- Arrastrala desde la barra del nombre del clip para moverla.
 - Volvé a apretar la tecla, apretá **Esc** o hacé clic en la **✕** amarilla para cerrarla.
 
 ## Estructura

@@ -133,10 +133,24 @@ fm49=q.msg("set pitch_fine -49",[600,810,110,22]); q.c(upt,0,fm49,0); q.c(fm49,0
 
 # ---- columna derecha: Gain ----
 gsl=q.add("live.slider",[900,40,40,150],None,1,2,["","float"],[12,32,52,118],varname="cp_gain",
-    parameter_enable=1,showname=1,shownumber=0,textcolor=DIM,slidercolor=Y,trioncolor=Y,fontname=FM,
+    parameter_enable=1,showname=1,shownumber=0,textcolor=DIM,slidercolor=[0.0,0.0,0.0,0.0],trioncolor=Y,fontname=FM,
     saved_attribute_attributes=pv("cp_gain","Gain",0,parameter_mmin=0.0,parameter_mmax=1.0,parameter_unitstyle=1))
+# barra de gain: riel oscuro + tramo amarillo desde 0 dB hasta el fader (como en Live).
+# La linea propia del live.slider es transparente; riel medido en pantalla: x 38-40, y 52-146.
+# Valor crudo 0..1, con 0 dB en 0.4.
+q.add("panel",[960,40,2,94],None,1,0,[],[38,52,2,94],varname="gain_rail",bgcolor=[0.29,0.29,0.32,1.0],
+      border=0,rounded=0,mode=0,ignoreclick=1,background=1)
+q.add("panel",[970,40,2,94],None,1,0,[],[38,108,2,1],varname="gain_fill",bgcolor=Y,
+      border=0,rounded=0,mode=0,ignoreclick=1)
+gft=q.obj("t f f",[1040,200,40,22],1,2,["float","float"])
+gfy=q.obj("expr 146.-94.*max($f1\\,0.4)",[1040,230,180,22],1,1)
+gfh=q.obj("expr max(94.*abs($f1-0.4)\\,1.)",[1230,230,180,22],1,1)
+gfp=q.obj("pack 0. 0.",[1040,260,80,22],2,1)
+gfm=q.msg("script sendbox gain_fill presentation_rect 38. $1 2. $2",[1040,290,320,22])
+q.c(gsl,0,gft,0); q.c(gft,1,gfh,0); q.c(gft,0,gfy,0)
+q.c(gfh,0,gfp,1); q.c(gfy,0,gfp,0); q.c(gfp,0,gfm,0); q.c(gfm,0,tp,0)
 gdb=q.com("-",[810,245,80,20],[2,146,72,16],textjustification=1,fontname=FB,fontsize=10.0)
-o,ps=observer("gain",140); q.c(ps,0,gsl,0)
+o,ps=observer("gain",140); q.c(ps,0,gsl,0); q.c(o,0,gft,0)
 tfb=q.obj("t f b",[140,300,40,22],1,2,["float","bang"])
 dl=q.obj("deferlow",[180,330,60,22])
 gq=q.msg("get gain_display_string",[180,360,150,22])

@@ -4,9 +4,9 @@ Dispositivo de Max for Live para Ableton Live que abre una ventanita flotante al
 
 ## Qué controla
 
-- **Gain** del clip (con el valor en dB)
-- **Transpose** (−48 a +48 semitonos, 0 en el centro)
-- **Detune** (−50 a +49 cents, 0 en el centro)
+- **Gain** del clip: fader vertical, como el del Utility (con el valor en dB)
+- **Transpose**: perilla de −48 a +48 semitonos
+- **Detune**: perilla de −50 a +49 cents
 - **Warp** on/off y modo de warp (Beats, Tones, Texture, Re-Pitch, Complex, Complex Pro)
 
 La ventana es translúcida, no tiene barra de título y muestra el nombre del clip en una sola línea (los nombres largos se cortan con "…").

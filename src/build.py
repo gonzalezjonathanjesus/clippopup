@@ -57,13 +57,13 @@ rid=q.obj("route id",[230,120,60,22],1,2)
 s0=q.obj("sel 0",[230,150,45,22],2,2,["bang",""])
 none=q.msg("set (sin clip seleccionado)",[230,180,170,22])
 q.c(lp,0,rid,0); q.c(rid,0,s0,0); q.c(s0,0,none,0)
-idl=q.com("id -",[700,150,80,20],[200,270,55,18],fontsize=10.0)
+idl=q.com("id -",[700,150,80,20],[158,240,46,18],fontsize=10.0,textjustification=2)
 pid=q.obj("prepend set id",[300,150,90,22]); q.c(rid,0,pid,0); q.c(pid,0,idl,0)
 q.c(lo,0,dbg,0)
 
 # UI
 q.com("CLIP",[600,150,40,20],[10,8,40,18],fontface=1)
-name=q.com("(sin clip seleccionado)",[600,180,250,20],[50,8,180,18])
+name=q.com("(sin clip seleccionado)",[600,180,250,20],[46,8,132,18])
 q.c(none,0,name,0)
 
 def observer(prop, x):
@@ -76,15 +76,22 @@ def observer(prop, x):
 # name
 o,ps=observer("name",20)
 tsy=q.obj("tosymbol",[20,300,60,22])
-rx=q.obj("regexp ^(.{24}).+$ @substitute %1…",[20,330,230,22],1,5)
+rx=q.obj("regexp ^(.{16}).+$ @substitute %1…",[20,330,230,22],1,5)
 psn=q.obj("prepend set",[20,360,80,22])
 tss=q.obj("t s s",[20,315,40,22],1,2,["",""])
 q.c(o,0,tsy,0); q.c(tsy,0,tss,0); q.c(tss,1,psn,0); q.c(tss,0,rx,0); q.c(rx,0,psn,0); q.c(psn,0,name,0)
 
-# gain
-q.com("Gain",[600,220,40,20],[18,190,60,18],textjustification=1)
-gsl=q.add("slider",[900,40,24,150],None,1,1,[""],[36,34,24,150],floatoutput=1,size=1.0,min=0.0)
-gdb=q.com("-",[810,245,80,20],[8,208,80,18],textjustification=1)
+# ---- controles estilo Utility (objetos live.*, parametros ocultos) ----
+Y=[1.0,0.82,0.18,1.0]; TXT=[0.92,0.92,0.92,1.0]; DARK=[0.1,0.1,0.11,1.0]
+def pv(long, short, ptype, **extra):
+    v={"parameter_longname":long,"parameter_shortname":short,"parameter_type":ptype,"parameter_invisible":2}
+    v.update(extra); return {"valueof":v}
+
+# gain: fader vertical a la derecha, como el Utility
+gsl=q.add("live.slider",[900,40,40,150],None,1,2,["","float"],[132,32,44,150],varname="cp_gain",
+    parameter_enable=1,showname=1,shownumber=0,textcolor=TXT,slidercolor=Y,trioncolor=Y,
+    saved_attribute_attributes=pv("cp_gain","Gain",0,parameter_mmin=0.0,parameter_mmax=1.0,parameter_unitstyle=1))
+gdb=q.com("-",[810,245,80,20],[114,184,80,18],textjustification=1)
 o,ps=observer("gain",140); q.c(ps,0,gsl,0)
 tfb=q.obj("t f b",[140,300,40,22],1,2,["float","bang"])
 dl=q.obj("deferlow",[180,330,60,22])
@@ -95,42 +102,37 @@ psg=q.obj("prepend set",[20,585,80,22])
 q.c(lo,0,rg,0); q.c(rg,0,psg,0); q.c(psg,0,gdb,0)
 pg=q.obj("prepend set gain",[600,275,110,22]); q.c(gsl,0,pg,0); q.c(pg,0,lo,0)
 
-# transpose
-q.com("Transpose",[600,310,70,20],[93,190,74,18],textjustification=1)
-tsl=q.add("slider",[940,40,24,150],None,1,1,[""],[118,34,24,150],min=0,size=97)
-tnum=q.add("number",[810,335,50,22],None,1,2,["","bang"],[105,208,50,22],minimum=-48,maximum=48)
-o,ps=observer("pitch_coarse",260); q.c(ps,0,tnum,0)
-tp48=q.obj("+ 48",[260,300,40,22],2,1,["int"]); tps=q.obj("prepend set",[260,330,80,22])
-q.c(o,0,tp48,0); q.c(tp48,0,tps,0); q.c(tps,0,tsl,0)
-pt=q.obj("prepend set pitch_coarse",[600,365,150,22]); tm48=q.obj("- 48",[600,360,40,22],2,1,["int"]); q.c(tsl,0,tm48,0); q.c(tm48,0,pt,0); q.c(tnum,0,pt,0); q.c(pt,0,lo,0)
+def dial(long, short, rect, pres, **extra):
+    return q.add("live.dial",rect,None,1,2,["","float"],pres,varname=long,parameter_enable=1,
+        activedialcolor=Y,activeneedlecolor=TXT,textcolor=TXT,
+        saved_attribute_attributes=pv(long,short,1,**extra))
 
-# detune
-q.com("Detune",[600,400,60,20],[180,190,60,18],textjustification=1)
-dsl=q.add("slider",[980,40,24,150],None,1,1,[""],[198,34,24,150],min=0,size=101)
-dnum=q.add("number",[810,425,50,22],None,1,2,["","bang"],[185,208,50,22],minimum=-50,maximum=49)
-o,ps=observer("pitch_fine",380); q.c(ps,0,dnum,0)
-dp50=q.obj("+ 50",[380,300,40,22],2,1,["int"]); dps=q.obj("prepend set",[380,330,80,22])
-q.c(o,0,dp50,0); q.c(dp50,0,dps,0); q.c(dps,0,dsl,0)
-pf=q.obj("prepend set pitch_fine",[600,455,140,22]); dm50=q.obj("- 50",[600,450,40,22],2,1,["int"]); q.c(dsl,0,dm50,0); q.c(dm50,0,pf,0); q.c(dnum,0,pf,0); q.c(pf,0,lo,0)
+# transpose y detune: perillas a la izquierda
+tdl=dial("cp_transpose","Transpose",[940,40,60,70],[18,34,72,70],parameter_mmin=-48.0,parameter_mmax=48.0,parameter_unitstyle=7)
+o,ps=observer("pitch_coarse",260); q.c(ps,0,tdl,0)
+pt=q.obj("prepend set pitch_coarse",[600,365,150,22]); q.c(tdl,0,pt,0); q.c(pt,0,lo,0)
+ddl=dial("cp_detune","Detune",[1010,40,60,70],[18,110,72,70],parameter_mmin=-50.0,parameter_mmax=49.0,parameter_unitstyle=9,parameter_units="%d ct")
+o,ps=observer("pitch_fine",380); q.c(ps,0,ddl,0)
+pf=q.obj("prepend set pitch_fine",[600,455,140,22]); q.c(ddl,0,pf,0); q.c(pf,0,lo,0)
 
-# warp
-q.com("Warp",[600,490,50,20],[10,242,40,18])
-wt=q.add("toggle",[600,515,22,22],None,1,1,["int"],[50,240,22,22])
-wm=q.add("umenu",[640,515,120,22],None,1,3,["int","",""],[80,240,150,22],
-         items=["Beats",",","Tones",",","Texture",",","Re-Pitch",",","Complex",",","REX",",","Complex Pro"])
+# warp: boton y menu nativos
+wt=q.add("live.text",[600,515,44,20],"Warp",1,2,["",""],[10,210,50,20],varname="cp_warp",parameter_enable=1,mode=1,
+    texton="Warp",activebgoncolor=Y,activetextoncolor=DARK,textcolor=TXT,
+    saved_attribute_attributes=pv("cp_warp","Warp",2,parameter_enum=["off","on"],parameter_mmax=1))
+modes=["Beats","Tones","Texture","Re-Pitch","Complex","REX","Complex Pro"]
+wm=q.add("live.menu",[660,515,110,20],None,1,3,["","","float"],[66,210,134,20],varname="cp_warpmode",parameter_enable=1,
+    textcolor=TXT,saved_attribute_attributes=pv("cp_warpmode","Warp Mode",2,parameter_enum=modes,parameter_mmax=6))
 o,ps=observer("warping",500); q.c(ps,0,wt,0)
 o,ps=observer("warp_mode",620); q.c(ps,0,wm,0)
 pw=q.obj("prepend set warping",[600,545,120,22]); q.c(wt,0,pw,0); q.c(pw,0,lo,0)
 pm=q.obj("prepend set warp_mode",[740,545,140,22]); q.c(wm,0,pm,0); q.c(pm,0,lo,0)
 
-xb=q.add("toggle",[700,10,22,22],None,1,1,["int"],[234,6,22,22],bgcolor=[1.0,0.82,0.18,1.0],checkedcolor=[0.1,0.1,0.11,1.0],uncheckedcolor=[0.1,0.1,0.11,1.0],parameter_enable=0)
+xb=q.add("toggle",[700,10,22,22],None,1,1,["int"],[182,6,22,22],bgcolor=[1.0,0.82,0.18,1.0],checkedcolor=[0.1,0.1,0.11,1.0],uncheckedcolor=[0.1,0.1,0.11,1.0],parameter_enable=0)
 xt=q.obj("t b",[700,40,30,22],1,1,["bang"]); q.c(xb,0,xt,0); q.c(xt,0,wc,0); q.c(xt,0,z0,0); q.c(xt,0,rfb,0)
-q.com("Tu tecla (o Esc) la cierra",[600,580,300,20],[10,270,190,18],fontsize=10.0)
+q.com("Tu tecla (o Esc) la cierra",[600,580,300,20],[10,240,150,18],fontsize=10.0)
 for bx in q.boxes:
-    if bx["box"]["maxclass"]=="slider": bx["box"]["knobcolor"]=[1.0,0.82,0.18,1.0]
-    if bx["box"]["maxclass"]=="toggle" and bx["box"]["id"]!=xb: bx["box"]["checkedcolor"]=[1.0,0.82,0.18,1.0]
     if bx["box"]["maxclass"]=="comment": bx["box"]["textcolor"]=[0.92,0.92,0.92,1.0]
-popup=q.patcher([100,100,260,292],toolbarvisible=0,enablehscroll=0,enablevscroll=0,locked_bgcolor=[0.1,0.1,0.11,0.82],bgcolor=[0.1,0.1,0.11,0.82],editing_bgcolor=[0.1,0.1,0.11,0.82])
+popup=q.patcher([100,100,210,262],toolbarvisible=0,enablehscroll=0,enablevscroll=0,locked_bgcolor=[0.1,0.1,0.11,0.82],bgcolor=[0.1,0.1,0.11,0.82],editing_bgcolor=[0.1,0.1,0.11,0.82])
 
 # ---------------- main device ----------------
 m=P()
@@ -159,8 +161,8 @@ m.c(t4,3,ms,0); m.c(t4,1,ms,0)
 tx=m.obj("t i i",[200,180,40,22],1,2,["int","int"])
 ty=m.obj("t i i",[280,180,40,22],1,2,["int","int"])
 m.c(ms,1,tx,0); m.c(ms,2,ty,0)
-ax0=m.obj("- 130",[200,215,40,22],2,1,["int"]); ax1=m.obj("+ 130",[245,215,45,22],2,1,["int"])
-ay0=m.obj("- 146",[295,215,40,22],2,1,["int"]); ay1=m.obj("+ 146",[340,215,45,22],2,1,["int"])
+ax0=m.obj("- 105",[200,215,40,22],2,1,["int"]); ax1=m.obj("+ 105",[245,215,45,22],2,1,["int"])
+ay0=m.obj("- 131",[295,215,40,22],2,1,["int"]); ay1=m.obj("+ 131",[340,215,45,22],2,1,["int"])
 pk=m.obj("pack 0 0 0 0",[200,250,150,22],4,1)
 m.c(tx,0,ax0,0); m.c(tx,1,ax1,0); m.c(ty,0,ay1,0); m.c(ty,1,ay0,0)
 m.c(ax0,0,pk,0); m.c(ay0,0,pk,1); m.c(ax1,0,pk,2); m.c(ay1,0,pk,3)

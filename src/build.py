@@ -65,7 +65,6 @@ FB="Ableton Sans Bold"; FM="Ableton Sans Medium"
 W,H=150,196
 name=q.com("(sin clip seleccionado)",[600,180,250,20],[8,5,120,16],fontname=FB,fontsize=10.5)
 q.c(none,0,name,0)
-q.add("panel",[600,140,160,2],None,1,0,[],[8,26,134,1],bgcolor=[1,1,1,0.14],border=0,ignoreclick=1)
 
 def observer(prop, x):
     m=q.msg(f"property {prop}",[x,200,110,22])
@@ -115,9 +114,7 @@ q.c(tdl,0,d2n,0); q.c(d2n,0,tnb,0); q.c(tnb,0,n2d,0); q.c(n2d,0,tdl,0)
 o,ps=observer("pitch_fine",380); q.c(ps,0,dnb,0)
 pf=q.obj("prepend set pitch_fine",[600,455,140,22]); q.c(dnb,0,pf,0); q.c(pf,0,lo,0)
 
-q.add("panel",[600,160,160,2],None,1,0,[],[8,164,134,1],bgcolor=[1,1,1,0.14],border=0,ignoreclick=1)
 # ---- columna derecha: Gain ----
-q.add("panel",[600,150,2,120],None,1,0,[],[75,34,1,122],bgcolor=[1,1,1,0.10],border=0,ignoreclick=1)
 gsl=q.add("live.slider",[900,40,40,150],None,1,2,["","float"],[12,32,52,118],varname="cp_gain",
     parameter_enable=1,showname=1,shownumber=0,textcolor=DIM,slidercolor=Y,trioncolor=Y,fontname=FM,
     saved_attribute_attributes=pv("cp_gain","Gain",0,parameter_mmin=0.0,parameter_mmax=1.0,parameter_unitstyle=1))

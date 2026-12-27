@@ -1032,6 +1032,7 @@
          ],
          "varname": "drag_bar",
          "drag_window": 1,
+         "ignoreclick": 0,
          "bgcolor": [
           0.0,
           0.0,

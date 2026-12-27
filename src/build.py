@@ -65,7 +65,7 @@ FB="Ableton Sans Bold"; FM="Ableton Sans Medium"
 W,H=150,196
 # Barra para arrastrar: panel transparente con drag_window (nativo de Max).
 # El nombre ignora los clics para que lleguen al panel; la X queda afuera del panel.
-q.add("panel",[600,140,126,28],None,1,0,[],[0,0,126,28],varname="drag_bar",drag_window=1,
+q.add("panel",[600,140,126,28],None,1,0,[],[0,0,126,28],varname="drag_bar",drag_window=1,ignoreclick=0,  # panel ignora los clics de fabrica
       bgcolor=[0.0,0.0,0.0,0.0],border=0,mode=0)
 name=q.com("(sin clip seleccionado)",[600,180,250,20],[8,5,118,16],fontname=FB,fontsize=10.5,ignoreclick=1)
 q.c(none,0,name,0)
